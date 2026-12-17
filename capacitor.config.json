@@ -1,0 +1,6 @@
+{
+  "appId": "vn.minhcell.nenanhzip",
+  "appName": "Nén Ảnh ZIP",
+  "webDir": "www",
+  "ios": { "contentInset": "never" }
+}

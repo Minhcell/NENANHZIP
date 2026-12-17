@@ -1,0 +1,129 @@
+name: Build Nen Anh ZIP (APK + iOS + Web)
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['README.md']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dong goi ban web offline
+        run: cd www && zip -r ../NenAnhZIP_web.zip .
+      - name: Dua ban web len GitHub Pages (nhanh gh-pages)
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./www
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web
+          path: NenAnhZIP_web.zip
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Chen giao dien web vao APK
+        run: |
+          mkdir -p android/app/src/main/assets/www
+          cp -r www/. android/app/src/main/assets/www/
+      - name: Chen khoa kich hoat
+        env:
+          PUB: ${{ secrets.UNLOCK_PUBKEY }}
+        run: |
+          F=android/app/src/main/java/io/github/minhcell/nenanhzip/Activation.java
+          PUB=$(echo "$PUB" | tr -d ' \r\n')
+          if [ -n "$PUB" ]; then
+            echo "::add-mask::$PUB"
+            sed -i "s|__UNLOCKPUB__|$PUB|" "$F"
+            echo "Kich hoat: BAT"
+          else
+            echo "::warning::Chua dat secret UNLOCK_PUBKEY - APK khong yeu cau ma kich hoat"
+          fi
+      - name: Build APK
+        working-directory: android
+        run: |
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
+          gradle :app:assembleRelease --no-daemon --stacktrace
+          cp app/build/outputs/apk/release/app-release.apk ../NenAnhZIP.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: NenAnhZIP.apk
+
+  ios:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Cai Capacitor
+        run: npm install
+      - name: Tao project iOS
+        run: |
+          npx cap add ios
+          npx cap sync ios
+      - name: Icon + cau hinh
+        run: |
+          ICONSET=ios/App/App/Assets.xcassets/AppIcon.appiconset
+          for f in $ICONSET/*.png; do cp www/icons/icon-1024.png "$f"; done
+          PL=ios/App/App/Info.plist
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName 'Nén Ảnh ZIP'" $PL
+          /usr/libexec/PlistBuddy -c "Add :UIFileSharingEnabled bool true" $PL || true
+          /usr/libexec/PlistBuddy -c "Add :LSSupportsOpeningDocumentsInPlace bool true" $PL || true
+          /usr/libexec/PlistBuddy -c "Add :NSPhotoLibraryUsageDescription string 'Chọn ảnh để nén thành file ZIP'" $PL || true
+          /usr/libexec/PlistBuddy -c "Add :NSPhotoLibraryAddUsageDescription string 'Lưu file vào máy'" $PL || true
+      - name: Build .ipa (khong ky)
+        run: |
+          xcodebuild -workspace ios/App/App.xcworkspace -scheme App \
+            -configuration Release -sdk iphoneos -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            MARKETING_VERSION=1.0.${{ github.run_number }} CURRENT_PROJECT_VERSION=${{ github.run_number }} \
+            build
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -qry NenAnhZIP.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ipa
+          path: NenAnhZIP.ipa
+
+  release:
+    needs: [web, android, ios]
+    if: ${{ always() && needs.android.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: Nén Ảnh ZIP v1.0.${{ github.run_number }}
+          make_latest: true
+          fail_on_unmatched_files: false
+          body: |
+            - **NenAnhZIP.apk**: Android 7.0 trở lên, cập nhật cài đè được (không cần gỡ bản cũ).
+            - **NenAnhZIP.ipa**: iPhone, cài bằng Sideloadly / AltStore / TrollStore (file chưa ký).
+            - **NenAnhZIP_web.zip**: bản web offline.
+            - iPhone dùng ngay: mở https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/ bằng Safari → Chia sẻ → Thêm vào MH chính.
+          files: |
+            NenAnhZIP.apk
+            NenAnhZIP.ipa
+            NenAnhZIP_web.zip

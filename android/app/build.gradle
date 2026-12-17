@@ -1,0 +1,33 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'io.github.minhcell.nenanhzip'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'io.github.minhcell.nenanhzip'
+        minSdk 24
+        targetSdk 34
+        versionCode (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger()
+        versionName "1.0." + (System.getenv('GITHUB_RUN_NUMBER') ?: '0')
+    }
+    signingConfigs {
+        rel {
+            storeFile file('release.keystore')
+            storePassword 'Nz7aZp24'
+            keyAlias 'k'
+            keyPassword 'Nz7aZp24'
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            signingConfig signingConfigs.rel
+        }
+        debug { signingConfig signingConfigs.rel }
+    }
+    lint { abortOnError false; checkReleaseBuilds false }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies {
+    implementation 'androidx.core:core:1.13.1'
+}
