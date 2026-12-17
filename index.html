@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Nén Ảnh ZIP">
+<meta name="theme-color" content="#0b6bcb">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<title>Nén Ảnh ZIP</title>
+<style>
+  :root{--c:#0b6bcb;--c2:#e8f1fb;--bg:#f4f6f9;--card:#fff;--tx:#1b2430;--mu:#6b7684;--bd:#dde3ea;--ok:#1f9d55;--er:#d14343}
+  @media (prefers-color-scheme:dark){:root{--c:#4c9bff;--c2:#16263a;--bg:#0f1318;--card:#181e26;--tx:#e8edf3;--mu:#94a0ae;--bd:#2a3440}}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+  header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--bd);padding:calc(env(safe-area-inset-top) + 10px) 16px 10px;display:flex;align-items:center;gap:10px}
+  header h1{font-size:19px;margin:0;flex:1}
+  header .cnt{font-size:13px;color:var(--mu)}
+  main{padding:12px 12px calc(env(safe-area-inset-bottom) + 110px);max-width:760px;margin:0 auto}
+  .card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:12px}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .btn{appearance:none;border:0;border-radius:12px;padding:12px 16px;font-size:16px;font-weight:600;background:var(--c);color:#fff;cursor:pointer}
+  .btn.sec{background:var(--c2);color:var(--c)}
+  .btn.ghost{background:transparent;color:var(--er);padding:12px 8px}
+  .btn:disabled{opacity:.45}
+  .btn.big{width:100%;padding:15px;font-size:17px}
+  label.t{display:block;font-size:13px;color:var(--mu);margin:10px 0 6px}
+  input[type=text],select{width:100%;font-size:16px;padding:11px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx)}
+  input[type=range]{width:100%}
+  .seg{display:flex;background:var(--bg);border:1px solid var(--bd);border-radius:11px;padding:3px}
+  .seg button{flex:1;border:0;background:transparent;color:var(--tx);padding:9px 4px;border-radius:8px;font-size:14px;font-weight:600}
+  .seg button.on{background:var(--card);color:var(--c);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+  .chk{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:15px}
+  .chk input{width:22px;height:22px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px}
+  .th{position:relative;aspect-ratio:1;border-radius:9px;overflow:hidden;background:var(--bg)}
+  .th img{width:100%;height:100%;object-fit:cover;display:block}
+  .th .x{position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:15px;line-height:26px;padding:0}
+  .th .s{position:absolute;left:0;right:0;bottom:0;font-size:11px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.7));padding:10px 5px 3px}
+  .empty{text-align:center;color:var(--mu);padding:30px 10px}
+  .empty .ic{font-size:46px}
+  .foot{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--bd);padding:10px 12px calc(env(safe-area-inset-bottom) + 10px);z-index:6}
+  .foot .in{max-width:760px;margin:0 auto}
+  .bar{height:8px;background:var(--bg);border-radius:6px;overflow:hidden;margin:8px 0 2px;display:none}
+  .bar i{display:block;height:100%;width:0;background:var(--c);transition:width .15s}
+  .msg{font-size:13px;color:var(--mu);min-height:18px}
+  .msg.ok{color:var(--ok)} .msg.er{color:var(--er)}
+  .res{display:none}
+  .res .big{font-size:15px;margin-bottom:10px}
+  .hint{font-size:13px;color:var(--mu);margin-top:8px}
+  .hid{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <h1>📦 Nén Ảnh ZIP</h1>
+  <span class="cnt" id="cnt">0 ảnh</span>
+</header>
+
+<main>
+  <div class="card">
+    <div class="row">
+      <button class="btn" id="bAdd" style="flex:1">＋ Chọn ảnh</button>
+      <button class="btn sec" id="bFile">Từ Tệp</button>
+      <button class="btn ghost hid" id="bClr">Xóa hết</button>
+    </div>
+    <input type="file" id="fPhoto" accept="image/*" multiple hidden>
+    <input type="file" id="fAny" multiple hidden>
+    <div class="hint">Chọn được nhiều ảnh một lúc; bấm lại để thêm tiếp.</div>
+  </div>
+
+  <div class="card">
+    <div id="empty" class="empty"><div class="ic">🖼️</div>Chưa có ảnh nào</div>
+    <div class="grid" id="grid"></div>
+  </div>
+
+  <div class="card">
+    <label class="t" style="margin-top:0">Chế độ</label>
+    <div class="seg" id="mode">
+      <button data-v="orig" class="on">Giữ ảnh gốc</button>
+      <button data-v="comp">Nén giảm dung lượng</button>
+    </div>
+    <div id="compOpt" class="hid">
+      <label class="t">Kích thước tối đa (cạnh dài)</label>
+      <select id="maxSide">
+        <option value="0">Giữ nguyên kích thước</option>
+        <option value="3000">3000 px</option>
+        <option value="2048" selected>2048 px (khuyên dùng)</option>
+        <option value="1600">1600 px</option>
+        <option value="1280">1280 px</option>
+        <option value="1024">1024 px</option>
+      </select>
+      <label class="t">Chất lượng JPG: <b id="qv">80</b>%</label>
+      <input type="range" id="q" min="40" max="95" step="5" value="80">
+    </div>
+    <label class="t">Tên file ZIP</label>
+    <input type="text" id="zname" autocomplete="off">
+    <label class="chk"><input type="checkbox" id="ren"> Đổi tên ảnh theo thứ tự (Anh_001, Anh_002…)</label>
+  </div>
+
+  <div class="card res" id="res">
+    <div class="big" id="resTxt"></div>
+    <div class="row">
+      <button class="btn" id="bShare" style="flex:1">Lưu / Chia sẻ</button>
+      <a class="btn sec" id="aDl" download>Tải về</a>
+    </div>
+    <div class="hint" id="shareHint">Trên iPhone: bấm “Lưu / Chia sẻ” → chọn <b>Lưu vào Tệp</b>, hoặc gửi qua Zalo, Mail…</div>
+  </div>
+</main>
+
+<div class="foot"><div class="in">
+  <div class="bar" id="bar"><i id="barI"></i></div>
+  <div class="msg" id="msg"></div>
+  <button class="btn big" id="bZip" disabled>Tạo file ZIP</button>
+</div></div>
+
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+let items=[];        // {file, url, id}
+let mode="orig", busy=false, lastBlob=null, lastName="";
+let uid=0;
+
+/* ---------- tiện ích ---------- */
+const fmt=b=>b<1024?b+" B":b<1048576?(b/1024).toFixed(0)+" KB":b<1073741824?(b/1048576).toFixed(1)+" MB":(b/1073741824).toFixed(2)+" GB";
+const pad=(n,w=2)=>String(n).padStart(w,"0");
+function defName(){const d=new Date();return `Anh_${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}`;}
+function msg(t,c){const m=$("msg");m.textContent=t||"";m.className="msg"+(c?" "+c:"");}
+function prog(p){const b=$("bar");if(p==null){b.style.display="none";return;}b.style.display="block";$("barI").style.width=Math.round(p*100)+"%";}
+const sleep=()=>new Promise(r=>setTimeout(r,0));
+
+/* ---------- danh sách ảnh ---------- */
+function refresh(){
+  const n=items.length,tot=items.reduce((s,i)=>s+i.file.size,0);
+  $("cnt").textContent=n?`${n} ảnh · ${fmt(tot)}`:"0 ảnh";
+  $("empty").classList.toggle("hid",n>0);
+  $("bClr").classList.toggle("hid",n===0);
+  $("bZip").disabled=n===0||busy;
+}
+function addFiles(list){
+  const g=$("grid");let added=0;
+  for(const f of list){
+    if(!f||!f.size)continue;
+    const it={file:f,id:++uid,url:null};
+    const isImg=/^image\//.test(f.type)||/\.(jpe?g|png|heic|heif|webp|gif|bmp|tiff?)$/i.test(f.name);
+    const d=document.createElement("div");d.className="th";d.dataset.id=it.id;
+    if(isImg){it.url=URL.createObjectURL(f);const im=new Image();im.loading="lazy";im.decoding="async";im.src=it.url;im.alt="";d.appendChild(im);}
+    else{d.innerHTML='<div style="display:flex;height:100%;align-items:center;justify-content:center;font-size:30px">📄</div>';}
+    const s=document.createElement("div");s.className="s";s.textContent=fmt(f.size);d.appendChild(s);
+    const x=document.createElement("button");x.className="x";x.textContent="✕";x.onclick=()=>removeItem(it.id);d.appendChild(x);
+    g.appendChild(d);items.push(it);added++;
+  }
+  if(added){hideRes();msg(`Đã thêm ${added} ảnh.`);}
+  refresh();
+}
+function removeItem(id){
+  const i=items.findIndex(x=>x.id===id);if(i<0||busy)return;
+  if(items[i].url)URL.revokeObjectURL(items[i].url);
+  items.splice(i,1);
+  const el=document.querySelector(`.th[data-id="${id}"]`);if(el)el.remove();
+  hideRes();refresh();
+}
+function clearAll(){
+  if(busy)return;
+  if(!confirm("Xóa tất cả ảnh đã chọn?"))return;
+  items.forEach(i=>i.url&&URL.revokeObjectURL(i.url));items=[];$("grid").innerHTML="";hideRes();msg("");refresh();
+}
+function hideRes(){$("res").style.display="none";if(lastBlob){lastBlob=null;const a=$("aDl");if(a.href)URL.revokeObjectURL(a.href);a.removeAttribute("href");}}
+
+/* ---------- CRC32 ---------- */
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+function crc32(u8,crc){crc=(crc^0xFFFFFFFF)>>>0;for(let i=0,l=u8.length;i<l;i++)crc=CRC[(crc^u8[i])&255]^(crc>>>8);return (crc^0xFFFFFFFF)>>>0;}
+
+/* ---------- ZIP (lưu trữ, UTF-8 tên tiếng Việt) ---------- */
+const enc=new TextEncoder();
+function dosTime(ms){const d=new Date(ms||Date.now());let y=d.getFullYear();if(y<1980)y=1980;
+  return{time:(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1),date:((y-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate()};}
+function buildZip(entries){ // entries: {name, blob, crc, size, mtime}
+  const parts=[],central=[];let off=0;
+  for(const e of entries){
+    const nm=enc.encode(e.name),t=dosTime(e.mtime);
+    const h=new DataView(new ArrayBuffer(30));
+    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);
+    h.setUint16(10,t.time,true);h.setUint16(12,t.date,true);h.setUint32(14,e.crc,true);
+    h.setUint32(18,e.size,true);h.setUint32(22,e.size,true);h.setUint16(26,nm.length,true);h.setUint16(28,0,true);
+    parts.push(h.buffer,nm,e.blob);
+    const c=new DataView(new ArrayBuffer(46));
+    c.setUint32(0,0x02014b50,true);c.setUint16(4,0x0314,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(10,0,true);
+    c.setUint16(12,t.time,true);c.setUint16(14,t.date,true);c.setUint32(16,e.crc,true);c.setUint32(20,e.size,true);c.setUint32(24,e.size,true);
+    c.setUint16(28,nm.length,true);c.setUint16(30,0,true);c.setUint16(32,0,true);c.setUint16(34,0,true);c.setUint16(36,0,true);
+    c.setUint32(38,(0o100644<<16)>>>0,true);c.setUint32(42,off,true);
+    central.push(c.buffer,nm);
+    off+=30+nm.length+e.size;
+  }
+  const cdSize=central.reduce((s,p)=>s+p.byteLength,0);
+  const z=new DataView(new ArrayBuffer(22));
+  z.setUint32(0,0x06054b50,true);z.setUint16(8,entries.length,true);z.setUint16(10,entries.length,true);
+  z.setUint32(12,cdSize,true);z.setUint32(16,off,true);
+  return new Blob([...parts,...central,z.buffer],{type:"application/zip"});
+}
+
+/* ---------- nén ảnh ---------- */
+function loadImg(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>ok({im,u});im.onerror=()=>{URL.revokeObjectURL(u);no(new Error("Không đọc được ảnh"));};im.src=u;});}
+async function compress(file,maxSide,q){
+  const {im,u}=await loadImg(file);
+  let w=im.naturalWidth,h=im.naturalHeight,s=1;
+  if(maxSide&&Math.max(w,h)>maxSide)s=maxSide/Math.max(w,h);
+  const LIM=16000000; if(w*h*s*s>LIM)s=Math.sqrt(LIM/(w*h)); // giới hạn canvas của iPhone
+  const cw=Math.max(1,Math.round(w*s)),ch=Math.max(1,Math.round(h*s));
+  const cv=document.createElement("canvas");cv.width=cw;cv.height=ch;
+  const cx=cv.getContext("2d");cx.fillStyle="#fff";cx.fillRect(0,0,cw,ch);
+  cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality="high";cx.drawImage(im,0,0,cw,ch);
+  URL.revokeObjectURL(u);
+  const b=await new Promise(r=>cv.toBlob(r,"image/jpeg",q));
+  cv.width=cv.height=1;
+  if(!b)throw new Error("Nén lỗi");
+  return b;
+}
+
+/* ---------- đặt tên ---------- */
+function safeName(n){return (n||"anh").replace(/[\\/:*?"<>|\u0000-\u001f]/g,"_").trim()||"anh";}
+function splitExt(n){const i=n.lastIndexOf(".");return i>0?[n.slice(0,i),n.slice(i)]:[n,""];}
+
+/* ---------- tạo ZIP ---------- */
+async function makeZip(){
+  if(busy||!items.length)return;
+  busy=true;refresh();hideRes();$("bAdd").disabled=$("bFile").disabled=true;
+  const comp=mode==="comp",maxSide=+$("maxSide").value,q=+$("q").value/100,ren=$("ren").checked;
+  const used=new Set(),entries=[];let fails=0,origTot=0;
+  const width=Math.max(3,String(items.length).length);
+  try{
+    for(let i=0;i<items.length;i++){
+      const f=items[i].file;origTot+=f.size;
+      msg(`Đang xử lý ${i+1}/${items.length}…`);prog(i/items.length);await sleep();
+      let blob=f,[base,ext]=splitExt(safeName(f.name));
+      const isImg=/^image\//.test(f.type)||/\.(jpe?g|png|heic|heif|webp|bmp|tiff?)$/i.test(f.name);
+      if(comp&&isImg&&!/gif/i.test(f.type)){
+        try{const c=await compress(f,maxSide,q);
+          if(c.size<f.size||!/jpe?g/i.test(ext)){blob=c;ext=".jpg";}
+        }catch(e){fails++;}
+      }
+      if(ren)base="Anh_"+pad(i+1,width);
+      if(!ext)ext=/png/.test(f.type)?".png":/heic/.test(f.type)?".heic":".jpg";
+      let name=base+ext,k=1;
+      while(used.has(name.toLowerCase()))name=`${base} (${k++})${ext}`;
+      used.add(name.toLowerCase());
+      const buf=new Uint8Array(await blob.arrayBuffer());
+      entries.push({name,blob,crc:crc32(buf,0),size:buf.length,mtime:f.lastModified});
+    }
+    const total=entries.reduce((s,e)=>s+e.size,0);
+    if(total>4000000000)throw new Error("Tổng dung lượng vượt 4 GB, hãy chia thành nhiều lần.");
+    msg("Đang đóng gói ZIP…");prog(1);await sleep();
+    const zip=buildZip(entries);
+    let zn=safeName($("zname").value.trim()||defName()).replace(/\.zip$/i,"")+".zip";
+    lastBlob=zip;lastName=zn;
+    const a=$("aDl");a.href=URL.createObjectURL(zip);a.download=zn;
+    $("resTxt").innerHTML=`✅ <b>${zn}</b><br>${entries.length} ảnh · ${fmt(zip.size)}`+(comp?` (gốc ${fmt(origTot)}, giảm ${Math.max(0,Math.round((1-zip.size/origTot)*100))}%)`:"");
+    $("res").style.display="block";
+    $("res").scrollIntoView({behavior:"smooth",block:"center"});
+    msg(fails?`Xong. ${fails} ảnh không nén được nên giữ bản gốc.`:"Hoàn tất!", "ok");
+  }catch(e){msg("Lỗi: "+(e.message||e),"er");}
+  finally{busy=false;prog(null);$("bAdd").disabled=$("bFile").disabled=false;refresh();}
+}
+
+/* ---------- lưu / chia sẻ ---------- */
+const b64=async b=>{const u=new Uint8Array(await b.arrayBuffer());let s="";for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s);};
+const AZ=window.AndroidZip||null;
+async function androidSend(mode){
+  if(busy)return;busy=true;refresh();
+  try{
+    if(!AZ.begin(lastName))throw new Error("Không tạo được file");
+    const CH=3*1024*1024;prog(0);
+    for(let o=0;o<lastBlob.size;o+=CH){
+      msg(`Đang ghi file… ${Math.round(o/lastBlob.size*100)}%`);prog(o/lastBlob.size);
+      if(!AZ.chunk(await b64(lastBlob.slice(o,o+CH))))throw new Error("Ghi file lỗi (bộ nhớ đầy?)");
+    }
+    const r=AZ.finish(mode);
+    if(r)msg(r,"er");else msg(mode==="save"?"Đã lưu vào thư mục Download.":"","ok");
+  }catch(e){msg("Lỗi: "+(e.message||e),"er");}
+  finally{busy=false;prog(null);refresh();}
+}
+const isNative=()=>!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
+async function nativeSave(blob,name){
+  const P=window.Capacitor.Plugins,FS=P.Filesystem,SH=P.Share;
+  const CH=3*1024*1024; // 3 MB/khúc
+  for(let o=0;o<blob.size;o+=CH){
+    msg(`Đang ghi file… ${Math.min(100,Math.round(o/blob.size*100))}%`);
+    const data=await b64(blob.slice(o,o+CH));
+    if(o===0)await FS.writeFile({path:name,data,directory:"CACHE"});
+    else await FS.appendFile({path:name,data,directory:"CACHE"});
+  }
+  const {uri}=await FS.getUri({path:name,directory:"CACHE"});
+  msg("");await SH.share({title:name,files:[uri],url:uri});
+}
+async function share(){
+  if(!lastBlob)return;
+  if(AZ){androidSend("share");return;}
+  try{
+    if(isNative()){await nativeSave(lastBlob,lastName);return;}
+    const file=new File([lastBlob],lastName,{type:"application/zip"});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:lastName});return;}
+    $("aDl").click();
+  }catch(e){if(e&&e.name!=="AbortError")msg("Không chia sẻ được, hãy bấm “Tải về”. ("+(e.message||e)+")","er");}
+}
+
+/* ---------- sự kiện ---------- */
+$("bAdd").onclick=()=>$("fPhoto").click();
+$("bFile").onclick=()=>$("fAny").click();
+$("fPhoto").onchange=e=>{addFiles(e.target.files);e.target.value="";};
+$("fAny").onchange=e=>{addFiles(e.target.files);e.target.value="";};
+$("bClr").onclick=clearAll;
+$("bZip").onclick=makeZip;
+$("bShare").onclick=share;
+$("q").oninput=e=>$("qv").textContent=e.target.value;
+$("mode").onclick=e=>{const b=e.target.closest("button");if(!b)return;mode=b.dataset.v;
+  [...$("mode").children].forEach(x=>x.classList.toggle("on",x===b));$("compOpt").classList.toggle("hid",mode!=="comp");hideRes();};
+$("zname").value=defName();
+if(AZ){
+  $("aDl").addEventListener("click",e=>{e.preventDefault();if(lastBlob)androidSend("save");});
+  $("shareHint").innerHTML="“Lưu / Chia sẻ”: gửi Zalo, Gmail, Drive… · “Tải về”: lưu vào thư mục <b>Download</b> của máy.";
+  const k=document.createElement("button");k.className="btn sec";k.style.cssText="padding:6px 10px;font-size:14px";k.textContent="🔑";
+  k.onclick=()=>alert(AZ.license());document.querySelector("header").appendChild(k);
+}
+window.addEventListener("beforeunload",e=>{if(busy){e.preventDefault();e.returnValue="";}});
+
+/* PWA offline */
+if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)&&!isNative()){
+  navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+refresh();
+})();
+</script>
+</body>
+</html>
