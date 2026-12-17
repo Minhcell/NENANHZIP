@@ -47,13 +47,11 @@ jobs:
         run: |
           F=android/app/src/main/java/io/github/minhcell/nenanhzip/Activation.java
           PUB=$(echo "$PUB" | tr -d ' \r\n')
-          if [ -n "$PUB" ]; then
-            echo "::add-mask::$PUB"
-            sed -i "s|__UNLOCKPUB__|$PUB|" "$F"
-            echo "Kich hoat: BAT"
-          else
-            echo "::warning::Chua dat secret UNLOCK_PUBKEY - APK khong yeu cau ma kich hoat"
-          fi
+          # Khoa cong khai chung voi Do Song CGI / Goi Ma Hoa (ma tao bang TaoMaKhoa). Secret UNLOCK_PUBKEY (neu co) se duoc uu tien.
+          [ -z "$PUB" ] && PUB="BBEKRpBYPPtPeG9028ZstI0jEN2uyJQLXt3OY2z8OAfzcpvq0N63CyuYIjtTgKPDDOtgO9Az3hpNJgHwRZ112uA"
+          sed -i "s|__UNLOCKPUB__|$PUB|" "$F"
+          grep -q "__UNLOCKPUB__" "$F" && { echo "Chen khoa that bai"; exit 1; }
+          echo "Kich hoat: BAT"
       - name: Build APK
         working-directory: android
         run: |
